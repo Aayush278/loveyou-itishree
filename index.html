@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>White Lily in 120 Languages — For Itishree</title>
+    <meta
+      name="description"
+      content="A 3D white lily built out of 22,000 words saying I love Itishree across 120 languages."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #040507;
+        --ink: #f6f4ef;
+        --muted: #9aa3a0;
+        --gold: #e4c586;
+        --sage: #89b89e;
+        --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        --serif: "Cormorant Garamond", Georgia, serif;
+        --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 42%, #0c1210 0%, #040507 68%);
+        color: var(--ink);
+        font-family: var(--sans);
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+      }
+
+      #lily-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        cursor: grab;
+        touch-action: none;
+      }
+
+      #lily-canvas:active {
+        cursor: grabbing;
+      }
+
+      /* Top-Left Telemetry Counters (matching code-flower HUD aesthetic) */
+      .hud-counters {
+        position: fixed;
+        top: 1.15rem;
+        left: 1.25rem;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        pointer-events: none;
+      }
+
+      .hud-metric {
+        display: flex;
+        flex-direction: column;
+        gap: 0.12rem;
+      }
+
+      .hud-label {
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+
+      .hud-value {
+        font-family: var(--mono);
+        font-size: clamp(1.15rem, 2.5vw, 1.55rem);
+        font-weight: 500;
+        color: var(--ink);
+        letter-spacing: -0.02em;
+      }
+
+      .hud-value span {
+        font-size: 0.72rem;
+        font-weight: 400;
+        color: var(--muted);
+      }
+
+      /* Top-Right Navigation & Song Pill */
+      .hud-actions {
+        position: fixed;
+        top: 1.15rem;
+        right: 1.25rem;
+        z-index: 12;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .hud-pill {
+        background: rgba(18, 22, 21, 0.74);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 0.48rem 0.9rem;
+        font-family: var(--sans);
+        font-size: 0.74rem;
+        text-decoration: none;
+        cursor: pointer;
+        transition: border-color 0.25s ease, background 0.25s ease, color 0.25s ease;
+      }
+
+      .hud-pill:hover {
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+
+      .hud-pill.is-active {
+        border-color: rgba(228, 197, 134, 0.55);
+        color: var(--gold);
+      }
+
+      /* Live Language Readout */
+      .lang-spotlight {
+        position: fixed;
+        top: 1.15rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+        background: rgba(14, 18, 17, 0.65);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 999px;
+        padding: 0.42rem 1rem;
+        display: none;
+        align-items: center;
+        gap: 0.55rem;
+        pointer-events: none;
+        max-width: 44vw;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+
+      @media (min-width: 820px) {
+        .lang-spotlight {
+          display: inline-flex;
+        }
+      }
+
+      .lang-name {
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        color: var(--sage);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .lang-phrase {
+        font-family: var(--serif);
+        font-size: 1.05rem;
+        color: var(--ink);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* Bottom Phase Bar */
+      .hud-bottom {
+        position: fixed;
+        bottom: 1.15rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 12;
+        width: min(94vw, 660px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.7rem;
+        pointer-events: none;
+      }
+
+      .phase-bar {
+        pointer-events: auto;
+        display: inline-flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.35rem 0.55rem;
+        border-radius: 999px;
+        background: rgba(16, 20, 19, 0.78);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .phase-btn {
+        background: transparent;
+        border: none;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        padding: 0.35rem 0.7rem;
+        border-radius: 999px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        transition: color 0.25s ease, background 0.25s ease;
+      }
+
+      .phase-btn::before {
+        content: "";
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0.55;
+      }
+
+      .phase-btn:hover {
+        color: var(--ink);
+      }
+
+      .phase-btn.is-active {
+        color: var(--ink);
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .phase-btn.is-active::before {
+        background: var(--sage);
+        opacity: 1;
+        box-shadow: 0 0 8px var(--sage);
+      }
+
+      .hud-hint {
+        font-family: var(--mono);
+        font-size: 0.65rem;
+        color: rgba(246, 244, 239, 0.48);
+        letter-spacing: 0.04em;
+      }
+
+      /* Zoom Controls Pill */
+      .zoom-controls {
+        position: fixed;
+        right: 1.25rem;
+        bottom: 6.4rem;
+        z-index: 12;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.28rem;
+        padding: 0.35rem;
+        border-radius: 999px;
+        background: rgba(16, 20, 19, 0.78);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+
+      @media (min-width: 720px) {
+        .zoom-controls {
+          bottom: 1.35rem;
+        }
+      }
+
+      .zoom-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--ink);
+        font-family: var(--mono);
+        font-size: 1rem;
+        line-height: 1;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+      }
+
+      .zoom-btn:hover {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+
+      .zoom-level {
+        font-family: var(--mono);
+        font-size: 0.62rem;
+        color: var(--muted);
+        padding: 0.12rem 0.25rem;
+        cursor: pointer;
+        background: transparent;
+        border: none;
+      }
+
+      .zoom-level:hover {
+        color: var(--gold);
+      }
+
+      /* Entry Screen (Guarantees music starts cleanly on Enter click) */
+      .entry-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        display: grid;
+        place-items: center;
+        padding: 1.5rem;
+        background: radial-gradient(circle at 50% 45%, rgba(14, 22, 19, 0.72), rgba(4, 5, 7, 0.9) 70%);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        opacity: 1;
+        transition: opacity 0.85s ease, visibility 0.85s;
+      }
+
+      .entry-overlay.is-hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .entry-card {
+        text-align: center;
+        max-width: 440px;
+      }
+
+      .entry-eyebrow {
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--sage);
+        margin: 0 0 0.75rem;
+      }
+
+      .entry-title {
+        font-family: var(--serif);
+        font-style: italic;
+        font-size: clamp(1.65rem, 4.2vw, 2.35rem);
+        font-weight: 500;
+        color: var(--ink);
+        line-height: 1.25;
+        margin: 0 0 1.6rem;
+      }
+
+      .entry-title em {
+        color: var(--gold);
+      }
+
+      .entry-btn {
+        background: var(--gold);
+        color: #0b1210;
+        border: 1px solid #f7e6bf;
+        border-radius: 999px;
+        padding: 0.85rem 2.1rem;
+        font-family: var(--sans);
+        font-size: 0.82rem;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 24px rgba(228, 197, 134, 0.28);
+        transition: transform 0.25s ease, background 0.25s ease;
+      }
+
+      .entry-btn:hover {
+        background: #f5dfb0;
+        transform: translateY(-2px);
+      }
+
+      .entry-note {
+        margin: 0.9rem 0 0;
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="lily-canvas" aria-label="3D White Lily made of 22,000 I love Itishree sentences"></canvas>
+
+    <!-- Entry Gate Overlay (starts Kaun Tujhe & launches flower convergence on click) -->
+    <div class="entry-overlay" id="lily-entry">
+      <div class="entry-card">
+        <p class="entry-eyebrow">120 Languages &middot; 22,000 Phrases</p>
+        <h1 class="entry-title">A white lily made just for <em>Itishree</em></h1>
+        <button type="button" class="entry-btn" id="lily-enter-btn">
+          Enter &#9834;
+        </button>
+        <p class="entry-note">Music starts as you enter</p>
+      </div>
+    </div>
+
+    <!-- Top-Left Telemetry Counters -->
+    <aside class="hud-counters" aria-label="Flower code metrics">
+      <div class="hud-metric">
+        <span class="hud-label">sentences</span>
+        <div class="hud-value">
+          <strong id="hud-sentences">0</strong> <span>/ 22,000</span>
+        </div>
+      </div>
+      <div class="hud-metric">
+        <span class="hud-label">languages</span>
+        <div class="hud-value">
+          <strong id="hud-languages">0</strong> <span id="hud-lang-total">/ 120</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Top-Center Live Language Readout -->
+    <div class="lang-spotlight" aria-live="polite">
+      <span class="lang-name" id="spotlight-lang">Odia</span>
+      <span class="lang-phrase" id="spotlight-text">ମୁଁ ଇତିଶ୍ରୀଙ୍କୁ ଭଲ ପାଏ</span>
+    </div>
+
+    <!-- Top-Right Navigation & Music Toggle -->
+    <nav class="hud-actions" aria-label="Controls">
+      <button type="button" class="hud-pill" id="lily-music-btn">Play Kaun Tujhe &#9834;</button>
+      <button type="button" class="hud-pill" id="lily-replay-btn">Replay bloom</button>
+      <a href="../index.html" class="hud-pill">&larr; Memory Box</a>
+    </nav>
+
+    <!-- Bottom Phase Bar -->
+    <div class="hud-bottom">
+      <div class="phase-bar" role="tablist" aria-label="Lily growth stages">
+        <button type="button" class="phase-btn is-active" data-phase="gather">gather</button>
+        <button type="button" class="phase-btn" data-phase="bud">bud</button>
+        <button type="button" class="phase-btn" data-phase="stem">stem</button>
+        <button type="button" class="phase-btn" data-phase="bloom">bloom</button>
+      </div>
+
+      <span class="hud-hint">Drag to rotate &middot; Scroll, pinch, or double-tap to zoom</span>
+    </div>
+
+    <!-- Smooth Zoom Controls -->
+    <div class="zoom-controls" aria-label="Zoom controls">
+      <button type="button" class="zoom-btn" id="zoom-in-btn" aria-label="Zoom in">+</button>
+      <button type="button" class="zoom-level" id="zoom-reset-btn" title="Reset zoom">1.0x</button>
+      <button type="button" class="zoom-btn" id="zoom-out-btn" aria-label="Zoom out">&minus;</button>
+    </div>
+
+    <script src="lilyLanguages.js"></script>
+    <script src="lily.js"></script>
+  </body>
+</html>
